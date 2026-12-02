@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Game Dino Run</title>
+    <link rel="stylesheet" type="text/css" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div id="board" class="biome-desert">
+        <!-- Dua layer background untuk smooth crossfade -->
+        <div class="bg-layer show" id="bg-a"></div>
+        <div class="bg-layer" id="bg-b"></div>
+
+        <!-- Layer Awan Parallax Sederhana -->
+        <div id="parallax-clouds"></div>
+
+        <!-- Canvas Partikel Cuaca (Salju, Debu Gurun, Embers, Angin) -->
+        <canvas id="weather-canvas"></canvas>
+
+        <!-- Efek Kecepatan Tinggi (Speed Lines) -->
+        <canvas id="speed-lines-canvas"></canvas>
+
+        <!-- Efek Layar Skill & Magnet -->
+        <div id="shield-aura-overlay"></div>
+        <div id="time-warp-overlay"></div>
+        <div id="magnet-aura-overlay"></div>
+
+        <!-- Kontainer Partikel Koin Melayang ke HUD -->
+        <div id="coin-fly-container"></div>
+
+        <!-- HEADER ATAS (SKOR, KREDIT, KOIN & KONTROL CEPAT) -->
+        <div id="header">
+            <h3>Score : <span id="score">0</span>m</h3>
+            <h5 id="credit">
+                <div>Created by Septian Eko Prasetyo, S.Pd., M.Eng. | Modified by Taufik Hidayat - 2605090062</div>
+            </h5>
+            <div id="header-right">
+                <h4 title="Koin Sesi Ini">🪙 <span id="coin">0</span></h4>
+                <h4 title="Total Koin Dompet">💰 <span id="menu-wallet-coins">0</span></h4>
+                <button id="btn-sound-toggle" class="hud-icon-btn" title="Nyalakan/Matikan Suara">🔊</button>
+                <button id="btn-settings-toggle" class="hud-icon-btn" title="Pengaturan Game">⚙️</button>
+                <button id="btn-pause" class="hud-icon-btn" title="Jeda Permainan [ESC / P]" style="display: none;">⏸️</button>
+            </div>
+        </div>
+
+        <!-- HUD STATUS -->
+        <div id="hud">
+            <span>Rintangan : <b id="level">(Gurun)</b></span>
+            <span>Rekor : <b id="hud-high-score">0 m</b></span>
+            <span>Kecepatan : <b id="hud-speed">1.0x</b></span>
+            <span id="skill-active-badge" style="display: none;"></span>
+        </div>
+
+        <!-- COMBO HUD -->
+        <div id="combo-hud" style="display: none;">
+            <div class="combo-container">
+                <span class="combo-label">COMBO</span>
+                <span class="combo-number" id="combo-count">0</span>
+                <span class="combo-multiplier" id="combo-mult">x1.0</span>
+            </div>
+        </div>
+
+        <!-- BAR TOMBOL SKILL (AKTIF SAAT MAIN) -->
+        <div id="skills-bar" style="display: none;">
+            <button id="skill-shield-btn" class="skill-btn" title="Perisai Kebal (Tekan 1 atau Q)">
+                <div class="skill-icon">🛡️</div>
+                <div class="skill-info">
+                    <span class="skill-label">KEBAL <kbd>[1]</kbd></span>
+                    <span class="skill-sub" id="shield-status">1 Siap</span>
+                </div>
+                <div class="skill-bar-track">
+                    <div class="skill-bar-fill" id="shield-bar-fill"></div>
+                </div>
+            </button>
+
+            <button id="skill-slow-btn" class="skill-btn" title="Perlambat Waktu (Tekan 2 atau E)">
+                <div class="skill-icon">⏳</div>
+                <div class="skill-info">
+                    <span class="skill-label">SLOW-MO <kbd>[2]</kbd></span>
+                    <span class="skill-sub" id="slow-status">1 Siap</span>
+                </div>
+                <div class="skill-bar-track">
+                    <div class="skill-bar-fill" id="slow-bar-fill"></div>
+                </div>
+            </button>
+        </div>
+
+        <!-- AREA DINO & RINTANGAN -->
+        <div id="area">
+            <div id="dino-shadow"></div>
+            <div id="dino"></div>
+        </div>
+
+        <div id="banner"></div>
+
+        <!-- KONTROL MOBILE -->
+        <div id="mobile-controls" style="display: none;">
+            <button id="btn-mobile-duck" class="mobile-btn mobile-duck-btn">⬇️ MERUNDUK</button>
+        </div>
+
+        <!-- ================= 1. MENU UTAMA (MAIN MENU AWAL) ================= -->
+        <div id="main-menu" class="game-modal">
+            <div class="menu-card">
+                <div class="menu-brand">
+                    <span class="menu-dino-icon">🦖</span>
+                    <h1 class="menu-title">DINO RUN</h1>
+                    <span class="menu-badge-version">EDISI SPESIAL v2.0</span>
+                </div>
+                <p class="menu-subtitle">Taklukkan rintangan, ganti karakter favoritmu, kumpulkan koin, dan capai skor terjauh!</p>
+
+                <div class="menu-stats-bar">
+                    <div class="menu-stat-pill">🏆 Rekor: <b><span id="menu_high_score">0</span> m</b></div>
+                    <div class="menu-stat-pill">💰 Koin: <b><span id="menu-wallet-display">0</span></b></div>
+                    <div class="menu-stat-pill char-pill" id="menu-btn-quick-char" title="Klik untuk Ganti Karakter">
+                        🦖 Karakter: <b id="menu-active-char-name">Rex Klasik</b> ✏️
+                    </div>
+                </div>
+
+                <!-- Daily Challenge & Daily Gift -->
+                <div class="daily-row">
+                    <div class="daily-challenge-box" id="daily-challenge-box">
+                        <div class="daily-header">📋 TANTANGAN HARIAN</div>
+                        <div class="daily-desc" id="daily-challenge-desc">Memuat...</div>
+                        <div class="daily-progress" id="daily-challenge-progress"></div>
+                    </div>
+                    <button id="btn-daily-gift" class="btn-daily-gift" title="Klaim Hadiah Koin Harian!">
+                        <span class="gift-icon">🎁</span>
+                        <div class="gift-text">
+                            <b>HADIAH HARIAN</b>
+                            <span id="gift-status-text">Klaim Gratis!</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Navigasi Tombol Menu -->
+                <div class="menu-actions">
+                    <button id="btn-menu-play" class="btn-main-action btn-play-pulse">
+                        <span class="btn-icon"></span> MULAI MAIN <span class="btn-subtext"></span>
+                    </button>
+                    <div class="menu-secondary-row">
+                        <button id="btn-menu-char" class="btn-main-action btn-secondary-action btn-half">
+                            <span class="btn-icon"></span> KARAKTER
+                        </button>
+                        <button id="btn-menu-upgrades" class="btn-main-action btn-secondary-action btn-half btn-upgrade-glow">
+                            <span class="btn-icon"></span> UPGRADE
+                        </button>
+                    </div>
+                    <div class="menu-secondary-row">
+                        <button id="btn-menu-shop" class="btn-main-action btn-secondary-action btn-half">
+                            <span class="btn-icon"></span> TOKO
+                        </button>
+                        <button id="btn-menu-leaderboard" class="btn-main-action btn-secondary-action btn-half">
+                            <span class="btn-icon"></span> PAPAN SKOR
+                        </button>
+                    </div>
+                    <div class="menu-secondary-row">
+                        <button id="btn-menu-achievement" class="btn-main-action btn-secondary-action btn-half">
+                            <span class="btn-icon"></span> PENCAPAIAN
+                        </button>
+                        <button id="btn-menu-settings" class="btn-main-action btn-secondary-action btn-half">
+                            <span class="btn-icon"></span> PENGATURAN
+                        </button>
+                    </div>
+                    <button id="btn-menu-guide" class="btn-main-action btn-secondary-action">
+                        <span class="btn-icon"></span> CARA BERMAIN & FITUR LENGKAP
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 2. MODAL PILIH KARAKTER ================= -->
+        <div id="character-modal" class="game-modal" style="display: none;">
+            <div class="modal-card modal-wide">
+                <div class="modal-header-row">
+                    <h2 class="modal-title text-char">🐾 PILIH KARAKTER</h2>
+                    <button class="btn-close-modal" id="btn-close-char">&times;</button>
+                </div>
+                <p class="modal-desc">Setiap karakter memiliki tampilan unik dan bonus efek kemampuan (<i>perk</i>) spesial!</p>
+
+                <!-- Grid Kartu Karakter -->
+                <div class="char-grid" id="char-grid">
+                    <!-- Kartu karakter akan di-render di JS -->
+                </div>
+
+                <div class="modal-footer-row">
+                    <button id="btn-char-confirm" class="btn-action btn-start">GUNAKAN KARAKTER INI & TUTUP</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 3. MODAL TOKO ================= -->
+        <div id="shop-modal" class="game-modal" style="display: none;">
+            <div class="modal-card modal-wide">
+                <div class="modal-header-row">
+                    <h2 class="modal-title text-shop">TOKO</h2>
+                    <div class="shop-wallet">💰 <b id="wallet-amount">0</b> Koin</div>
+                    <button class="btn-close-modal" id="btn-close-shop">&times;</button>
+                </div>
+                <p class="modal-desc">Belanjakan koin yang kamu kumpulkan untuk membuka karakter baru!</p>
+                <div class="shop-grid" id="shop-grid">
+                    <!-- Rendered by JS -->
+                </div>
+                <div class="modal-footer-row">
+                    <button id="btn-shop-back" class="btn-action btn-menu-back">🏠 KEMBALI KE MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 4. MODAL PENCAPAIAN ================= -->
+        <div id="achievement-modal" class="game-modal" style="display: none;">
+            <div class="modal-card modal-wide">
+                <div class="modal-header-row">
+                    <h2 class="modal-title text-achievement">PENCAPAIAN</h2>
+                    <button class="btn-close-modal" id="btn-close-achievement">&times;</button>
+                </div>
+                <p class="modal-desc">Kumpulkan semua pencapaian untuk menjadi legenda!</p>
+                <div class="achievement-grid" id="achievement-grid">
+                    <!-- Rendered by JS -->
+                </div>
+                <div class="modal-footer-row">
+                    <button class="btn-action btn-menu-back" id="btn-achievement-back">🏠 KEMBALI</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 5. MODAL PAPAN SKOR ================= -->
+        <div id="leaderboard-modal" class="game-modal" style="display: none;">
+            <div class="modal-card">
+                <div class="modal-header-row">
+                    <h2 class="modal-title text-leaderboard">PAPAN SKOR</h2>
+                    <button class="btn-close-modal" id="btn-close-leaderboard">&times;</button>
+                </div>
+                <div class="leaderboard-tabs">
+                    <button id="tab-lb-local" class="tab-btn active">Skor Lokal</button>
+                    <button id="tab-lb-global" class="tab-btn">Komunitas Dunia</button>
+                </div>
+                <p class="modal-desc" id="lb-desc">10 skor tertinggimu di perangkat ini!</p>
+                <div class="leaderboard-table-wrap">
+                    <table class="leaderboard-table">
+                        <thead>
+                            <tr><th>#</th><th>Skor</th><th>Karakter</th><th>Koin</th><th>Tanggal</th></tr>
+                        </thead>
+                        <tbody id="leaderboard-body"></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer-row">
+                    <button class="btn-action btn-menu-back" id="btn-leaderboard-back">🏠 KEMBALI</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 6. MODAL CARA BERMAIN & SKILL ================= -->
+        <div id="guide-modal" class="game-modal" style="display: none;">
+            <div class="modal-card modal-wide">
+                <div class="modal-header-row">
+                    <h2 class="modal-title">PANDUAN GAME</h2>
+                    <button class="btn-close-modal" id="btn-close-guide">&times;</button>
+                </div>
+
+                <div class="guide-scrollable">
+                    <div class="guide-section">
+                        <h3>🎮 Kontrol</h3>
+                        <p>⌨️ <b>SPASI / ↑ / W</b> → Lompat (bisa 2x di udara!)</p>
+                        <p>⌨️ <b>↓ / S</b> → Merunduk (opsional meluncur cepat)</p>
+                        <p>🖱️ / 📱 <b>Klik / Ketuk</b> di mana saja untuk melompat.</p>
+                    </div>
+
+                    <div class="guide-section">
+                        <h3>⚡ Sistem Elemen Skill & Power-up</h3>
+                        <div class="guide-feature-box">
+                            <b>🛡️ Skill Kebal (Tekan [1] atau [Q]):</b> Kebal selama beberapa detik. Menabrak rintangan menghancurkannya dan bonus skor!
+                        </div>
+                        <div class="guide-feature-box">
+                            <b>⏳ Skill Slow-Mo (Tekan [2] atau [E]):</b> Memperlambat kecepatan dunia 50%, memudahkan melewati rintangan padat!
+                        </div>
+                        <div class="guide-feature-box">
+                            <b>🧲 Power-up Magnet (Orb Magnet):</b> Ambil orb magnet saat lari! Menarik otomatis seluruh koin di sekitarmu!
+                        </div>
+                        <div class="guide-feature-box">
+                            <b>🪨 Platform Melayang:</b> Lompati tebing gantung di udara untuk rute koin rahasia dan hindari bahaya bawah!
+                        </div>
+                        <p class="guide-tip">💡 <i>Kumpulkan setiap 12 koin emas untuk otomatis mengisi ulang energi skill!</i></p>
+                    </div>
+
+                    <div class="guide-section">
+                        <h3>🔥 Sistem Combo</h3>
+                        <p>Hindari rintangan berturut-turut untuk mendapat <b>COMBO</b>! Semakin tinggi combo, semakin besar pengganda skor (hingga 3x)!</p>
+                    </div>
+
+                    <div class="guide-section">
+                        <h3>⚠️ Waspada Rintangan Tematik</h3>
+                        <p>▣ <b>Kotak Merah & 🌵 Kaktus:</b> Rintangan tanah — lompati!</p>
+                        <p>❄️ <b>Bongkahan Es & 🪦 Nisan:</b> Rintangan tajam khas bioma Salju & Kuburan.</p>
+                        <p>🪨 <b>Batu Lahar Menggelinding:</b> Menggelinding cepat di Gunung!</p>
+                        <p>🦅 <b>Burung & 🎈 Balon Udara:</b> Terbang tinggi di udara — lewati saja di bawahnya tanpa melompat (melompat justru akan menabraknya)!</p>
+                        <p>🦖 <b>Musuh Berjalan & Kotak Rintangan:</b> Rintangan tanah — lompati dengan timing yang tepat!</p>
+                    </div>
+
+                    <div class="guide-section">
+                        <h3>🐾 Karakter Unik</h3>
+                        <p>Buka karakter baru di <b>Toko</b> dengan koin! Setiap karakter punya kemampuan spesial.</p>
+                    </div>
+                </div>
+
+                <div class="modal-footer-row">
+                    <button id="btn-guide-play" class="btn-action btn-start">SAYA SIAP! MULAI MAIN</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 7. MODAL PAUSE ================= -->
+        <div id="pause-modal" class="game-modal" style="display: none;">
+            <div class="modal-card modal-compact">
+                <h2 class="modal-title" style="color: #ff9800;">⏸️ GAME DIJEDA</h2>
+                <p class="modal-desc">Istirahat sejenak. Karaktermu sedang menunggumu!</p>
+                <div class="menu-actions">
+                    <button id="btn-pause-resume" class="btn-main-action btn-play-pulse">
+                        <span class="btn-icon">▶️</span> LANJUTKAN (SPASI / ESC)
+                    </button>
+                    <button id="btn-pause-restart" class="btn-main-action btn-secondary-action">
+                        <span class="btn-icon">🔄</span> ULANG DARI AWAL
+                    </button>
+                    <button id="btn-pause-menu" class="btn-main-action btn-secondary-action">
+                        <span class="btn-icon">🏠</span> KEMBALI KE MENU UTAMA
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 8. MODAL UPGRADE STAT ================= -->
+        <div id="upgrade-modal" class="game-modal" style="display: none;">
+            <div class="modal-card modal-wide">
+                <div class="modal-header-row">
+                    <h2 class="modal-title text-upgrade">UPGRADE KEMAMPUAN</h2>
+                    <div class="shop-wallet">💰 <b id="upgrade-wallet-amount">0</b> Koin</div>
+                    <button class="btn-close-modal" id="btn-close-upgrade">&times;</button>
+                </div>
+                <p class="modal-desc">Tingkatkan efektivitas kekuatanmu secara permanen untuk semua karakter!</p>
+                <div class="upgrade-grid" id="upgrade-grid">
+                    <!-- Rendered by JS -->
+                </div>
+                <div class="modal-footer-row">
+                    <button class="btn-action btn-menu-back" id="btn-upgrade-back">🏠 KEMBALI KE MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 9. MODAL HADIAH HARIAN (MYSTERY BOX) ================= -->
+        <div id="gift-modal" class="game-modal" style="display: none;">
+            <div class="modal-card modal-compact">
+                <div class="modal-header-row">
+                    <h2 class="modal-title" style="color: #ff9800;">🎁 HADIAH HARIAN</h2>
+                    <button class="btn-close-modal" id="btn-close-gift">&times;</button>
+                </div>
+                <div class="gift-box-anim" id="gift-box-anim">
+                    <span class="gift-box-icon">🎁</span>
+                </div>
+                <h3 id="gift-result-title">Ketuk untuk Buka!</h3>
+                <p class="modal-desc" id="gift-result-desc">Buka kotak misteri setiap hari untuk mendapatkan koin gratis!</p>
+                <div class="modal-footer-row">
+                    <button id="btn-claim-gift" class="btn-main-action btn-play-pulse">
+                        <span class="btn-icon">✨</span> BUKA KOTAK SEKARANG!
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 10. MODAL PENGATURAN GAME ================= -->
+        <div id="settings-modal" class="game-modal" style="display: none;">
+            <div class="modal-card modal-compact">
+                <div class="modal-header-row">
+                    <h2 class="modal-title" style="color: #00bcd4;">PENGATURAN</h2>
+                    <button class="btn-close-modal" id="btn-close-settings">&times;</button>
+                </div>
+                <div class="settings-list">
+                    <div class="setting-row">
+                        <span>🔊 Efek Suara (SFX)</span>
+                        <input type="checkbox" id="setting-sfx" checked>
+                    </div>
+                    <div class="setting-row">
+                        <span>🎵 Musik Latar (BGM)</span>
+                        <input type="checkbox" id="setting-bgm" checked>
+                    </div>
+                    <div class="setting-row">
+                        <span>✨ Efek Garis Kecepatan (Speed Lines)</span>
+                        <input type="checkbox" id="setting-speedlines" checked>
+                    </div>
+                    <div class="setting-row">
+                        <span>☁️ Parallax Awan Langit</span>
+                        <input type="checkbox" id="setting-parallax" checked>
+                    </div>
+                </div>
+                <div class="modal-footer-row" style="margin-top: 18px;">
+                    <button class="btn-action btn-menu-back" id="btn-settings-back">✓ SIMPAN & TUTUP</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 11. MODAL GAME OVER ================= -->
+        <div id="game-over" class="game-modal" style="display: none;">
+            <div class="modal-card">
+                <h2 class="modal-title text-gameover">GAME OVER</h2>
+                <div id="new-record-badge" class="badge-new-record" style="display: none;">🎉 REKOR TERBARU! 🎉</div>
+                
+                <div class="gameover-stats">
+                    <div class="stat-row">
+                        <span>Karakter</span>
+                        <b><span id="final_char_name">Rex Klasik</span></b>
+                    </div>
+                    <div class="stat-row">
+                        <span>Jarak Tempuh</span>
+                        <b><span id="final_score">0</span> m</b>
+                    </div>
+                    <div class="stat-row">
+                        <span>Koin Terkumpul</span>
+                        <b>🪙 <span id="final_coins">0</span></b>
+                    </div>
+                    <div class="stat-row">
+                        <span>Combo Tertinggi</span>
+                        <b>🔥 <span id="final_combo_max">0</span>x</b>
+                    </div>
+                    <div class="stat-row stat-highlight">
+                        <span>Total Skor</span>
+                        <b>⭐ <span id="final_total">0</span></b>
+                    </div>
+                    <div class="stat-row stat-best">
+                        <span>🏆 Rekor Terbaik</span>
+                        <b><span id="final_high_score">0</span> m</b>
+                    </div>
+                </div>
+
+                <!-- Share Bar -->
+                <div class="share-bar">
+                    <span class="share-label">Bagikan Skor:</span>
+                    <button id="btn-share-wa" class="btn-share btn-share-wa">💬 WhatsApp</button>
+                    <button id="btn-share-tw" class="btn-share btn-share-tw">🐦 Twitter</button>
+                </div>
+
+                <div class="modal-btn-group">
+                    <button id="retry-button" class="btn-action btn-retry">MAIN LAGI (SPASI)</button>
+                    <button id="gameover-menu-button" class="btn-action btn-menu-back">🏠 MENU UTAMA</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js" type="text/javascript"></script>
+</body>
+
+</html>
